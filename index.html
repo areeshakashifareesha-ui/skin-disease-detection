@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DermAI - Skin Disease Detection</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: #ffffff;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .app-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .notification-icon {
+            position: relative;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff4757;
+            color: white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Page Content */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 20px;
+            background: #ffffff;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            overflow-y: auto;
+            z-index: 1;
+        }
+
+        .page.active {
+            transform: translateY(0);
+            z-index: 2;
+        }
+
+        .page:not(.active) {
+            transform: translateY(100%);
+        }
+
+        /* Welcome Page */
+        .welcome-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 40px 20px;
+        }
+
+        .welcome-logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .welcome-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .welcome-subtitle {
+            font-size: 18px;
+            opacity: 0.9;
+            margin-bottom: 40px;
+            line-height: 1.5;
+        }
+
+        .welcome-buttons {
+            width: 100%;
+            max-width: 280px;
+        }
+
+        .welcome-btn {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #4facfe;
+            font-weight: 700;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            font-weight: 600;
+        }
+
+        .welcome-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Auth Pages */
+        .auth-container {
+            padding: 60px 20px 20px;
+            min-height: calc(100vh - 80px);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .auth-title {
+            font-size: 28px;
+            color: #1a202c;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .auth-subtitle {
+            color: #4a5568;
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #1a202c;
+            font-weight: 600;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+            color: #1a202c;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .auth-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: transform 0.2s ease;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .auth-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .auth-link a {
+            color: #4facfe;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        /* Main App Pages */
+        .main-page {
+            padding-top: 80px;
+            padding-bottom: 100px;
+        }
+
+        .welcome-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .welcome-title {
+            font-size: 24px;
+            color: #1a202c;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .welcome-subtitle {
+            color: #4a5568;
+            font-size: 16px;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .action-card {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .action-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+            background: #edf2f7;
+        }
+
+        .action-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .action-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a202c;
+        }
+
+        .recent-scans {
+            margin-top: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 15px;
+        }
+
+        .scan-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .scan-icon {
+            font-size: 24px;
+            margin-right: 15px;
+        }
+
+        .scan-info {
+            flex: 1;
+        }
+
+        .scan-condition {
+            font-weight: 600;
+            color: #1a202c;
+            font-size: 14px;
+        }
+
+        .scan-date {
+            color: #4a5568;
+            font-size: 12px;
+        }
+
+        /* Scanner Page */
+        .upload-section {
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #4facfe;
+            background: #f0f8ff;
+        }
+
+        .upload-section.active {
+            border-color: #4facfe;
+            background: #f0f8ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #6c757d;
+        }
+
+        .upload-text {
+            color: #495057;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #6c757d;
+            font-size: 12px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview-container {
+            margin: 20px 0;
+            text-align: center;
+            display: none;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .analyze-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: transform 0.2s ease;
+            display: none;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .diagnosis-card {
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .diagnosis-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .confidence-badge {
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .condition-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+            margin: 0;
+        }
+
+        .description {
+            color: #6c757d;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        .treatment-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .medicine-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .medicine-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .medicine-name {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .medicine-usage {
+            color: #6c757d;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        /* Profile Page */
+        .profile-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+            margin: 0 auto 15px;
+        }
+
+        .profile-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 5px;
+        }
+
+        .profile-email {
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .profile-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .profile-menu-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .profile-menu-item:hover {
+            background: #edf2f7;
+        }
+
+        .profile-menu-link {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            text-decoration: none;
+            color: #1a202c;
+        }
+
+        .profile-menu-icon {
+            font-size: 20px;
+            margin-right: 15px;
+            width: 24px;
+        }
+
+        .profile-menu-text {
+            flex: 1;
+            font-size: 16px;
+        }
+
+        .profile-menu-arrow {
+            color: #4a5568;
+        }
+
+        /* Help Page */
+        .help-section {
+            margin-bottom: 25px;
+        }
+
+        .help-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 10px;
+        }
+
+        .help-content {
+            color: #4a5568;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .faq-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .faq-question {
+            padding: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faq-answer {
+            padding: 0 15px 15px;
+            color: #7f8c8d;
+            font-size: 14px;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .faq-answer.show {
+            display: block;
+        }
+
+        /* Doctor Cards */
+        .doctor-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .doctor-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .doctor-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            margin-right: 15px;
+        }
+
+        .doctor-info h3 {
+            margin: 0 0 5px 0;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+
+        .doctor-specialty {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .doctor-rating {
+            color: #f39c12;
+            font-size: 14px;
+        }
+
+        .doctor-contact {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .contact-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #4facfe;
+            background: white;
+            color: #4facfe;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .contact-btn:hover {
+            background: #4facfe;
+            color: white;
+        }
+
+        /* Settings toggles */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 24px;
+            background: #ccc;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: #4facfe;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(26px);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            padding: 5px;
+            transition: color 0.3s ease;
+            color: #7f8c8d;
+        }
+
+        .nav-item.active {
+            color: #4facfe;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .disclaimer {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .disclaimer-title {
+            font-weight: 600;
+            color: #856404;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .disclaimer-text {
+            color: #856404;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Welcome Page -->
+        <div class="page active" id="welcomePage">
+            <div class="welcome-container">
+                <div class="welcome-logo">🔬</div>
+                <h1 class="welcome-title">DermAI</h1>
+                <p class="welcome-subtitle">Your AI-powered skin health companion. Get instant analysis and expert recommendations.</p>
+                <div class="welcome-buttons">
+                    <button class="welcome-btn btn-primary" onclick="switchPage('loginPage')">Get Started</button>
+                    <button class="welcome-btn btn-secondary" onclick="switchPage('signupPage')">Create Account</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login Page -->
+        <div class="page" id="loginPage">
+            <div class="top-bar">
+                <button class="back-btn" onclick="switchPage('welcomePage')">←</button>
+                <div class="app-title">Login</div>
+                <div></div>
+            </div>
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h2 class="auth-title">Welcome Back</h2>
+                    <p class="auth-subtitle">Sign in to continue your skin health journey</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="auth-btn">Sign In</button>
+                </form>
+                <div class="auth-link">
+                    <p>Don't have an account? <a href="#" onclick="switchPage('signupPage')">Sign up</a></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signup Page -->
+        <div class="page" id="signupPage">
+            <div class="top-bar">
+                <button class="back-btn" onclick="switchPage('welcomePage')">←</button>
+                <div class="app-title">Sign Up</div>
+                <div></div>
+            </div>
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h2 class="auth-title">Create Account</h2>
+                    <p class="auth-subtitle">Join thousands using DermAI for better skin health</p>
+                </div>
+                <form onsubmit="handleSignup(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" placeholder="Create a password" required>
+                    </div>
+                    <button type="submit" class="auth-btn">Create Account</button>
+                </form>
+                <div class="auth-link">
+                    <p>Already have an account? <a href="#" onclick="switchPage('loginPage')">Sign in</a></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Bar for Main App -->
+        <div class="top-bar hidden" id="mainTopBar">
+            <button class="back-btn hidden" id="backBtn" onclick="goBack()">←</button>
+            <div class="app-title" id="pageTitle">🔬 DermAI</div>
+            <div class="notification-icon" onclick="showNotifications()">
+                🔔
+                <span class="notification-badge">2</span>
+            </div>
+        </div>
+
+        <!-- Home Page -->
+        <div class="page" id="homePage">
+            <div class="main-page">
+                <div class="welcome-section">
+                    <h1 class="welcome-title">Welcome Back!</h1>
+                    <p class="welcome-subtitle">Your AI-powered skin health companion</p>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="action-card" onclick="switchPage('scannerPage')">
+                        <div class="action-icon">📷</div>
+                        <div class="action-title">Scan Skin</div>
+                    </div>
+                    <div class="action-card" onclick="switchPage('doctorsPage')">
+                        <div class="action-icon">👨‍⚕️</div>
+                        <div class="action-title">Find Doctors</div>
+                    </div>
+                    <div class="action-card" onclick="switchPage('profilePage')">
+                        <div class="action-icon">👤</div>
+                        <div class="action-title">My Profile</div>
+                    </div>
+                    <div class="action-card" onclick="showEmergency()">
+                        <div class="action-icon">🚨</div>
+                        <div class="action-title">Emergency</div>
+                    </div>
+                </div>
+
+                <div class="recent-scans">
+                    <h2 class="section-title">Recent Scans</h2>
+                    <div class="scan-item" onclick="viewScanDetails('normal', 'Today, 2:30 PM')">
+                        <div class="scan-icon">✅</div>
+                        <div class="scan-info">
+                            <div class="scan-condition">Normal Skin - No Issues Detected</div>
+                            <div class="scan-date">Today, 2:30 PM</div>
+                        </div>
+                    </div>
+                    <div class="scan-item" onclick="viewScanDetails('acne', 'Yesterday, 10:15 AM')">
+                        <div class="scan-icon">⚠️</div>
+                        <div class="scan-info">
+                            <div class="scan-condition">Mild Acne - Treatment Suggested</div>
+                            <div class="scan-date">Yesterday, 10:15 AM</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scanner Page -->
+        <div class="page" id="scannerPage">
+            <div class="main-page">
+                <div class="upload-section" id="uploadSection">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">Take or Upload Photo</div>
+                    <div class="upload-subtext">Capture the affected skin area clearly</div>
+                    <input type="file" id="fileInput" class="file-input" accept="image/*" capture="environment">
+                </div>
+
+                <div class="preview-container" id="previewContainer">
+                    <img id="previewImage" class="preview-image" alt="Preview">
+                </div>
+
+                <button class="analyze-btn" id="analyzeBtn">
+                    🔍 Analyze Skin Condition
+                </button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>Analyzing image with AI...</div>
+                    <div style="font-size: 12px; color: #6c757d; margin-top: 5px;">Processing skin analysis...</div>
+                </div>
+
+                <div class="results" id="results">
+                    <div class="diagnosis-card">
+                        <div class="diagnosis-header">
+                            <h3 class="condition-name" id="conditionName">Analysis Result</h3>
+                            <span class="confidence-badge" id="confidenceBadge">95% Match</span>
+                        </div>
+                        <div class="description" id="description">
+                            Detailed analysis of your skin condition will appear here.
+                        </div>
+
+                        <div class="treatment-section">
+                            <div class="section-title">💊 Recommended Treatment</div>
+                            <ul class="medicine-list" id="medicineList">
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="disclaimer">
+                        <div class="disclaimer-title">⚠️ Medical Disclaimer</div>
+                        <div class="disclaimer-text">
+                            This AI analysis is for informational purposes only. Always consult a dermatologist for proper diagnosis and treatment.
+                        </div>
+                    </div>
+
+                    <button class="analyze-btn" onclick="resetScanner()">📷 Scan Another Image</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Doctors Page -->
+        <div class="page" id="doctorsPage">
+            <div class="main-page">
+                <h2 class="section-title">Recommended Dermatologists</h2>
+                
+                <div class="doctor-card">
+                    <div class="doctor-header">
+                        <div class="doctor-avatar">👨‍⚕️</div>
+                        <div class="doctor-info">
+                            <h3>Dr. Sarah Johnson</h3>
+                            <div class="doctor-specialty">Dermatologist & Skin Cancer Specialist</div>
+                            <div class="doctor-rating">⭐⭐⭐⭐⭐ 4.9 (127 reviews)</div>
+                        </div>
+                    </div>
+                    <p style="color: #6c757d; font-size: 14px; margin: 10px 0;">
+                        15+ years experience in dermatology. Specializes in acne treatment, skin cancer detection, and cosmetic procedures.
+                    </p>
+                    <div class="doctor-contact">
+                        <button class="contact-btn" onclick="callDoctor('+1-555-0123')">📞 Call</button>
+                        <button class="contact-btn" onclick="bookAppointment('Dr. Sarah Johnson')">📅 Book</button>
+                        <button class="contact-btn" onclick="viewLocation('123 Medical Center Dr')">📍 Location</button>
+                    </div>
+                </div>
+
+                <div class="doctor-card">
+                    <div class="doctor-header">
+                        <div class="doctor-avatar">👩‍⚕️</div>
+                        <div class="doctor-info">
+                            <h3>Dr. Michael Chen</h3>
+                            <div class="doctor-specialty">Pediatric Dermatologist</div>
+                            <div class="doctor-rating">⭐⭐⭐⭐⭐ 4.8 (89 reviews)</div>
+                        </div>
+                    </div>
+                    <p style="color: #6c757d; font-size: 14px; margin: 10px 0;">
+                        Specialized in children's skin conditions, eczema treatment, and adolescent acne management.
+                    </p>
+                    <div class="doctor-contact">
+                        <button class="contact-btn" onclick="callDoctor('+1-555-0456')">📞 Call</button>
+                        <button class="contact-btn" onclick="bookAppointment('Dr. Michael Chen')">📅 Book</button>
+                        <button class="contact-btn" onclick="viewLocation('456 Children Hospital Ave')">📍 Location</button>
+                    </div>
+                </div>
+
+                <div class="doctor-card">
+                    <div class="doctor-header">
+                        <div class="doctor-avatar">👩‍⚕️</div>
+                        <div class="doctor-info">
+                            <h3>Dr. Emily Rodriguez</h3>
+                            <div class="doctor-specialty">Cosmetic Dermatologist</div>
+                            <div class="doctor-rating">⭐⭐⭐⭐⭐ 4.7 (156 reviews)</div>
+                        </div>
+                    </div>
+                    <p style="color: #6c757d; font-size: 14px; margin: 10px 0;">
+                        Expert in anti-aging treatments, laser therapy, and advanced skin rejuvenation procedures.
+                    </p>
+                    <div class="doctor-contact">
+                        <button class="contact-btn" onclick="callDoctor('+1-555-0789')">📞 Call</button>
+                        <button class="contact-btn" onclick="bookAppointment('Dr. Emily Rodriguez')">📅 Book</button>
+                        <button class="contact-btn" onclick="viewLocation('789 Beauty Center Blvd')">📍 Location</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div class="page" id="profilePage">
+            <div class="main-page">
+                <div class="profile-header">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-name">John Doe</div>
+                    <div class="profile-email">john.doe@email.com</div>
+                </div>
+
+                <ul class="profile-menu">
+                    <li class="profile-menu-item" onclick="switchPage('editProfilePage')">
+                        <div class="profile-menu-link">
+                            <span class="profile-menu-icon">✏️</span>
+                            <span class="profile-menu-text">Edit Profile</span>
+                            <span class="profile-menu-arrow">›</span>
+                        </div>
+                    </li>
+                    <li class="profile-menu-item" onclick="switchPage('scanHistoryPage')">
+                        <div class="profile-menu-link">
+                            <span class="profile-menu-icon">📊</span>
+                            <span class="profile-menu-text">Scan History</span>
+                            <span class="profile-menu-arrow">›</span>
+                        </div>
+                    </li>
+                    <li class="profile-menu-item" onclick="switchPage('settingsPage')">
+                        <div class="profile-menu-link">
+                            <span class="profile-menu-icon">⚙️</span>
+                            <span class="profile-menu-text">Settings</span>
+                            <span class="profile-menu-arrow">›</span>
+                        </div>
+                    </li>
+                    <li class="profile-menu-item" onclick="switchPage('notificationsPage')">
+                        <div class="profile-menu-link">
+                            <span class="profile-menu-icon">🔔</span>
+                            <span class="profile-menu-text">Notifications</span>
+                            <span class="profile-menu-arrow">›</span>
+                        </div>
+                    </li>
+                    <li class="profile-menu-item" onclick="switchPage('privacyPolicyPage')">
+                        <div class="profile-menu-link">
+                            <span class="profile-menu-icon">🛡️</span>
+                            <span class="profile-menu-text">Privacy Policy</span>
+                            <span class="profile-menu-arrow">›</span>
+                        </div>
+                    </li>
+                    <li class="profile-menu-item" onclick="switchPage('supportPage')">
+                        <div class="profile-menu-link">
+                            <span class="profile-menu-icon">📞</span>
+                            <span class="profile-menu-text">Contact Support</span>
+                            <span class="profile-menu-arrow">›</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Scan History Page -->
+        <div class="page" id="scanHistoryPage">
+            <div class="main-page">
+                <h2 class="section-title">Scan History</h2>
+                
+                <div class="scan-item" onclick="viewScanDetails('normal', 'Today, 2:30 PM')">
+                    <div class="scan-icon">✅</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Normal Skin - No Issues Detected</div>
+                        <div class="scan-date">Today, 2:30 PM</div>
+                        <div style="font-size: 12px; color: #28a745; margin-top: 5px;">Confidence: 95%</div>
+                    </div>
+                </div>
+
+                <div class="scan-item" onclick="viewScanDetails('acne', 'Yesterday, 10:15 AM')">
+                    <div class="scan-icon">⚠️</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Mild Acne - Treatment Suggested</div>
+                        <div class="scan-date">Yesterday, 10:15 AM</div>
+                        <div style="font-size: 12px; color: #ffc107; margin-top: 5px;">Confidence: 88%</div>
+                    </div>
+                </div>
+
+                <div class="scan-item" onclick="viewScanDetails('eczema', '3 days ago, 4:45 PM')">
+                    <div class="scan-icon">🔍</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Eczema - Moisturizer Recommended</div>
+                        <div class="scan-date">3 days ago, 4:45 PM</div>
+                        <div style="font-size: 12px; color: #17a2b8; margin-top: 5px;">Confidence: 92%</div>
+                    </div>
+                </div>
+
+                <div class="scan-item" onclick="viewScanDetails('normal', '1 week ago, 9:20 AM')">
+                    <div class="scan-icon">✅</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Healthy Skin - Continue Routine</div>
+                        <div class="scan-date">1 week ago, 9:20 AM</div>
+                        <div style="font-size: 12px; color: #28a745; margin-top: 5px;">Confidence: 97%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page" id="settingsPage">
+            <div class="main-page">
+                <h2 class="section-title">Settings</h2>
+                
+                <div class="setting-item">
+                    <div>
+                        <div style="font-weight: 600; color: #2c3e50;">Push Notifications</div>
+                        <div style="font-size: 12px; color: #7f8c8d;">Get notified about scan reminders</div>
+                    </div>
+                    <div class="toggle-switch active" onclick="toggleSetting(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div>
+                        <div style="font-weight: 600; color: #2c3e50;">Weekly Reports</div>
+                        <div style="font-size: 12px; color: #7f8c8d;">Receive weekly skin health summaries</div>
+                    </div>
+                    <div class="toggle-switch active" onclick="toggleSetting(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div>
+                        <div style="font-weight: 600; color: #2c3e50;">Doctor Recommendations</div>
+                        <div style="font-size: 12px; color: #7f8c8d;">Show nearby dermatologist suggestions</div>
+                    </div>
+                    <div class="toggle-switch active" onclick="toggleSetting(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div>
+                        <div style="font-weight: 600; color: #2c3e50;">Data Analytics</div>
+                        <div style="font-size: 12px; color: #7f8c8d;">Help improve AI accuracy (anonymous)</div>
+                    </div>
+                    <div class="toggle-switch" onclick="toggleSetting(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div>
+                        <div style="font-weight: 600; color: #2c3e50;">Dark Mode</div>
+                        <div style="font-size: 12px; color: #7f8c8d;">Switch to dark theme</div>
+                    </div>
+                    <div class="toggle-switch" onclick="toggleSetting(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications Page -->
+        <div class="page" id="notificationsPage">
+            <div class="main-page">
+                <h2 class="section-title">Notifications</h2>
+                
+                <div class="scan-item" onclick="handleNotificationClick('reminder')">
+                    <div class="scan-icon">🔔</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Daily Skin Check Reminder</div>
+                        <div class="scan-date">2 hours ago</div>
+                    </div>
+                </div>
+
+                <div class="scan-item" onclick="handleNotificationClick('report')">
+                    <div class="scan-icon">📊</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Weekly Skin Health Report Ready</div>
+                        <div class="scan-date">1 day ago</div>
+                    </div>
+                </div>
+
+                <div class="scan-item" onclick="handleNotificationClick('tips')">
+                    <div class="scan-icon">💡</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">New Treatment Tips Available</div>
+                        <div class="scan-date">2 days ago</div>
+                    </div>
+                </div>
+
+                <div class="scan-item" onclick="handleNotificationClick('doctor')">
+                    <div class="scan-icon">👨‍⚕️</div>
+                    <div class="scan-info">
+                        <div class="scan-condition">Dr. Johnson has availability this week</div>
+                        <div class="scan-date">3 days ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Profile Page -->
+        <div class="page" id="editProfilePage">
+            <div class="main-page">
+                <h2 class="section-title">Edit Profile</h2>
+                
+                <form onsubmit="updateProfile(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" id="editName" value="John Doe" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" id="editEmail" value="john.doe@email.com" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Age</label>
+                        <input type="number" class="form-input" id="editAge" value="28" min="1" max="120" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Gender</label>
+                        <select class="form-input" id="editGender" required>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                            <option value="prefer-not-to-say">Prefer not to say</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-input" id="editPhone" value="+1 (555) 123-4567">
+                    </div>
+                    
+                    <button type="submit" class="auth-btn">💾 Save Changes</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Privacy Policy Page -->
+        <div class="page" id="privacyPolicyPage">
+            <div class="main-page">
+                <h2 class="section-title">Privacy Policy</h2>
+                
+                <div class="help-section">
+                    <h3 class="help-title">🛡️ Data Protection</h3>
+                    <p class="help-content">
+                        Your privacy is our top priority. All photos and personal health information are encrypted using industry-standard AES-256 encryption and stored securely on our HIPAA-compliant servers.
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">📊 Data Usage</h3>
+                    <p class="help-content">
+                        We use your data solely to provide skin analysis services. Your photos are analyzed by our AI system and then permanently deleted from our servers within 30 days unless you choose to save them in your scan history.
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">🤝 Data Sharing</h3>
+                    <p class="help-content">
+                        We never sell, rent, or share your personal health information with third parties. Anonymous, aggregated data may be used to improve our AI models, but individual users cannot be identified.
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">🔒 Your Rights</h3>
+                    <p class="help-content">
+                        You have the right to access, modify, or delete your personal data at any time. You can also request a complete copy of your data or ask us to stop processing it.
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">📞 Contact Us</h3>
+                    <p class="help-content">
+                        For privacy-related questions, contact our Data Protection Officer at privacy@dermai.com or call 1-800-DERMAI-1.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Support Page -->
+        <div class="page" id="supportPage">
+            <div class="main-page">
+                <h2 class="section-title">Contact Support</h2>
+                
+                <div class="help-section">
+                    <h3 class="help-title">📞 Phone Support</h3>
+                    <p class="help-content">
+                        Call us at <strong>1-800-DERMAI-1</strong><br>
+                        Available 24/7 for urgent issues<br>
+                        Monday-Friday 9AM-6PM EST for general support
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">📧 Email Support</h3>
+                    <p class="help-content">
+                        Send us an email at <strong>support@dermai.com</strong><br>
+                        We typically respond within 2-4 hours during business hours
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">💬 Live Chat</h3>
+                    <p class="help-content">
+                        Available 24/7 through the app<br>
+                        Instant responses for common questions<br>
+                        Connect with human agents during business hours
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h3 class="help-title">🚨 Emergency Support</h3>
+                    <p class="help-content">
+                        For medical emergencies, call 911 immediately<br>
+                        For urgent skin reactions, contact your dermatologist<br>
+                        DermAI is not a substitute for emergency medical care
+                    </p>
+                </div>
+
+                <form onsubmit="sendSupportMessage(event)" style="margin-top: 30px;">
+                    <div class="form-group">
+                        <label class="form-label">Subject</label>
+                        <select class="form-input" required>
+                            <option value="">Select a topic</option>
+                            <option value="technical">Technical Issue</option>
+                            <option value="billing">Billing Question</option>
+                            <option value="medical">Medical Concern</option>
+                            <option value="feedback">Feedback</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Message</label>
+                        <textarea class="form-input" rows="4" placeholder="Describe your issue or question..." required style="resize: vertical; min-height: 100px;"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="auth-btn">📤 Send Message</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Help Page -->
+        <div class="page" id="helpPage">
+            <div class="main-page">
+                <div class="help-section">
+                    <h2 class="help-title">How to Use DermAI</h2>
+                    <p class="help-content">
+                        DermAI uses advanced AI to analyze skin conditions from photos. Simply take a clear photo of the affected area and our AI will provide analysis and treatment suggestions.
+                    </p>
+                </div>
+
+                <div class="help-section">
+                    <h2 class="help-title">Frequently Asked Questions</h2>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            How accurate is the AI analysis? <span>+</span>
+                        </div>
+                        <div class="faq-answer">
+                            Our AI has been trained on thousands of dermatological images and achieves 85-95% accuracy for common skin conditions. However, it should not replace professional medical advice.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            What types of skin conditions can be detected? <span>+</span>
+                        </div>
+                        <div class="faq-answer">
+                            DermAI can detect common conditions like acne, eczema, psoriasis, dermatitis, and various rashes. It works best with clear, well-lit photos.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            Is my data secure? <span>+</span>
+                        </div>
+                        <div class="faq-answer">
+                            Yes, all photos and analysis results are encrypted and stored securely. We never share your personal health information with third parties.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav hidden" id="bottomNav">
+            <div class="nav-item active" onclick="switchPage('homePage')">
+                <div class="nav-icon">🏠</div>
+                <div class="nav-label">Home</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('scannerPage')">
+                <div class="nav-icon">📷</div>
+                <div class="nav-label">Scan</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('helpPage')">
+                <div class="nav-icon">❓</div>
+                <div class="nav-label">Help</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('profilePage')">
+                <div class="nav-icon">👤</div>
+                <div class="nav-label">Profile</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App state
+        let currentUser = null;
+        let pageHistory = [];
+        let isLoggedIn = false;
+
+        // Enhanced skin conditions database
+        const skinConditions = {
+            face: [
+                {
+                    name: "Acne Vulgaris",
+                    confidence: "92%",
+                    description: "Common facial skin condition causing pimples, blackheads, and whiteheads. Often affects teenagers and young adults.",
+                    medicines: [
+                        { name: "Benzoyl Peroxide 2.5% Gel", usage: "Apply once daily at night" },
+                        { name: "Salicylic Acid Face Wash", usage: "Use twice daily for cleansing" },
+                        { name: "Oil-free Moisturizer", usage: "Apply after cleansing" }
+                    ]
+                },
+                {
+                    name: "Seborrheic Dermatitis",
+                    confidence: "88%",
+                    description: "Inflammatory condition causing scaly, red patches on face, especially around nose and eyebrows.",
+                    medicines: [
+                        { name: "Ketoconazole 2% Cream", usage: "Apply to affected areas twice daily" },
+                        { name: "Gentle Face Cleanser", usage: "Use lukewarm water, avoid harsh scrubbing" },
+                        { name: "Fragrance-free Moisturizer", usage: "Apply after treatment" }
+                    ]
+                }
+            ],
+            body: [
+                {
+                    name: "Eczema (Atopic Dermatitis)",
+                    confidence: "90%",
+                    description: "Chronic inflammatory skin condition causing red, itchy, and inflamed patches on body.",
+                    medicines: [
+                        { name: "Hydrocortisone Cream 1%", usage: "Apply thin layer 2-3 times daily" },
+                        { name: "Cetaphil Moisturizing Cream", usage: "Apply liberally after bathing" },
+                        { name: "Antihistamine (Cetirizine)", usage: "10mg once daily for itching" }
+                    ]
+                },
+                {
+                    name: "Psoriasis",
+                    confidence: "87%",
+                    description: "Autoimmune condition causing thick, scaly patches with silvery scales on elbows, knees, and other areas.",
+                    medicines: [
+                        { name: "Coal Tar Ointment", usage: "Apply to affected areas at bedtime" },
+                        { name: "Calcipotriene Cream", usage: "Apply twice daily, avoid face" },
+                        { name: "Heavy Moisturizer", usage: "Apply frequently to prevent dryness" }
+                    ]
+                }
+            ],
+            normal: [
+                {
+                    name: "Healthy Skin",
+                    confidence: "95%",
+                    description: "Your skin appears healthy with no visible signs of disease or irritation. Continue your current skincare routine.",
+                    medicines: [
+                        { name: "Daily Moisturizer with SPF", usage: "Apply every morning for protection" },
+                        { name: "Gentle Cleanser", usage: "Use twice daily with lukewarm water" },
+                        { name: "Vitamin C Serum", usage: "Optional: Apply in morning for antioxidant benefits" }
+                    ]
+                }
+            ]
+        };
+
+        // Navigation functions
+        function switchPage(pageId) {
+            const currentPage = document.querySelector('.page.active');
+            const newPage = document.getElementById(pageId);
+            
+            if (currentPage === newPage) return;
+            
+            // Add current page to history if it's not already there
+            if (currentPage && !pageHistory.includes(currentPage.id)) {
+                pageHistory.push(currentPage.id);
+            }
+            
+            // Remove active from current page
+            if (currentPage) {
+                currentPage.classList.remove('active');
+            }
+            
+            // Add active to new page
+            newPage.classList.add('active');
+            
+            // Update UI based on page
+            updateUIForPage(pageId);
+            
+            // Update navigation if logged in
+            if (isLoggedIn) {
+                updateBottomNav(pageId);
+            }
+        }
+
+        function updateUIForPage(pageId) {
+            const mainTopBar = document.getElementById('mainTopBar');
+            const bottomNav = document.getElementById('bottomNav');
+            const backBtn = document.getElementById('backBtn');
+            const pageTitle = document.getElementById('pageTitle');
+            
+            // Auth pages
+            if (['welcomePage', 'loginPage', 'signupPage'].includes(pageId)) {
+                mainTopBar.classList.add('hidden');
+                bottomNav.classList.add('hidden');
+                return;
+            }
+            
+            // Main app pages
+            mainTopBar.classList.remove('hidden');
+            bottomNav.classList.remove('hidden');
+            
+            // Show back button on all pages except home
+            if (pageId === 'homePage') {
+                backBtn.classList.add('hidden');
+                pageTitle.textContent = '🔬 DermAI';
+            } else {
+                backBtn.classList.remove('hidden');
+                // Update title based on page
+                const titles = {
+                    'scannerPage': 'Skin Scanner',
+                    'helpPage': 'Help & Support',
+                    'profilePage': 'My Profile',
+                    'doctorsPage': 'Find Doctors',
+                    'scanHistoryPage': 'Scan History',
+                    'settingsPage': 'Settings',
+                    'notificationsPage': 'Notifications',
+                    'editProfilePage': 'Edit Profile',
+                    'privacyPolicyPage': 'Privacy Policy',
+                    'supportPage': 'Contact Support'
+                };
+                pageTitle.textContent = titles[pageId] || 'DermAI';
+            }
+        }
+
+        function updateBottomNav(pageId) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            const navItems = document.querySelectorAll('.nav-item');
+            const pageMap = {
+                'homePage': 0,
+                'scannerPage': 1,
+                'helpPage': 2,
+                'profilePage': 3
+            };
+            
+            if (pageMap[pageId] !== undefined) {
+                navItems[pageMap[pageId]].classList.add('active');
+            }
+        }
+
+        function goBack() {
+            if (pageHistory.length > 0) {
+                const previousPage = pageHistory.pop();
+                switchPage(previousPage);
+            } else {
+                switchPage('homePage');
+            }
+        }
+
+        // Authentication functions
+        function handleLogin(event) {
+            event.preventDefault();
+            isLoggedIn = true;
+            currentUser = { name: 'John Doe', email: 'john.doe@email.com' };
+            switchPage('homePage');
+        }
+
+        function handleSignup(event) {
+            event.preventDefault();
+            isLoggedIn = true;
+            currentUser = { name: 'John Doe', email: 'john.doe@email.com' };
+            switchPage('homePage');
+        }
+
+        // Doctor functions
+        function callDoctor(phone) {
+            alert(`📞 Calling ${phone}\n\nThis would open your phone's dialer in a real app.`);
+        }
+
+        function bookAppointment(doctorName) {
+            alert(`📅 Booking appointment with ${doctorName}\n\nThis would open the booking system in a real app.`);
+        }
+
+        function viewLocation(address) {
+            alert(`📍 Location: ${address}\n\nThis would open maps in a real app.`);
+        }
+
+        // Settings functions
+        function toggleSetting(toggle) {
+            toggle.classList.toggle('active');
+        }
+
+        // Profile functions
+        function updateProfile(event) {
+            event.preventDefault();
+            const name = document.getElementById('editName').value;
+            const email = document.getElementById('editEmail').value;
+            const age = document.getElementById('editAge').value;
+            const gender = document.getElementById('editGender').value;
+            const phone = document.getElementById('editPhone').value;
+            
+            // Update profile display
+            document.querySelector('.profile-name').textContent = name;
+            document.querySelector('.profile-email').textContent = email;
+            
+            alert('✅ Profile Updated Successfully!\n\nYour changes have been saved.');
+            switchPage('profilePage');
+        }
+
+        function sendSupportMessage(event) {
+            event.preventDefault();
+            alert('📤 Message Sent!\n\nThank you for contacting us. We will respond within 2-4 hours during business hours.');
+        }
+
+        function viewScanDetails(type, date) {
+            let details = '';
+            if (type === 'normal') {
+                details = '✅ Scan Results - ' + date + '\n\nCondition: Normal Skin\nConfidence: 95%\nRecommendation: Continue current skincare routine\n\nTreatment:\n• Daily moisturizer with SPF\n• Gentle cleanser twice daily\n• Stay hydrated';
+            } else if (type === 'acne') {
+                details = '⚠️ Scan Results - ' + date + '\n\nCondition: Mild Acne\nConfidence: 88%\nRecommendation: Use gentle acne treatment\n\nTreatment:\n• Benzoyl Peroxide 2.5% gel\n• Salicylic acid face wash\n• Oil-free moisturizer';
+            } else if (type === 'eczema') {
+                details = '🔍 Scan Results - ' + date + '\n\nCondition: Eczema (Atopic Dermatitis)\nConfidence: 92%\nRecommendation: Moisturize frequently and avoid irritants\n\nTreatment:\n• Hydrocortisone cream 1%\n• Fragrance-free moisturizer\n• Antihistamine for itching';
+            }
+            alert(details);
+        }
+
+        // Other functions
+        function showNotifications() {
+            switchPage('notificationsPage');
+        }
+
+        function showEmergency() {
+            alert('🚨 Emergency Contacts:\n\nFor severe skin reactions:\n• Call your dermatologist\n• Visit nearest emergency room\n• Call emergency services: 911\n\nThis app is not for emergency diagnosis!');
+        }
+
+        function handleNotificationClick(type) {
+            switch(type) {
+                case 'reminder':
+                    alert('🔔 Daily Skin Check Reminder\n\nTime for your daily skin check! Take a photo to track your skin health progress.');
+                    switchPage('scannerPage');
+                    break;
+                case 'report':
+                    alert('📊 Weekly Skin Health Report\n\nYour weekly report shows:\n• 5 scans completed\n• 2 healthy results\n• 1 mild condition detected\n• Overall skin health: Good');
+                    break;
+                case 'tips':
+                    alert('💡 New Treatment Tips\n\n• Use sunscreen daily (SPF 30+)\n• Moisturize twice daily\n• Avoid harsh scrubbing\n• Stay hydrated\n• Get 7-8 hours sleep');
+                    break;
+                case 'doctor':
+                    alert('👨‍⚕️ Dr. Johnson Availability\n\nDr. Sarah Johnson has new appointments available:\n• Tomorrow 2:00 PM\n• Friday 10:30 AM\n• Monday 3:15 PM');
+                    switchPage('doctorsPage');
+                    break;
+            }
+        }
+
+        function toggleFAQ(element) {
+            const answer = element.nextElementSibling;
+            const icon = element.querySelector('span');
+            
+            if (answer.classList.contains('show')) {
+                answer.classList.remove('show');
+                icon.textContent = '+';
+            } else {
+                // Close all other FAQs
+                document.querySelectorAll('.faq-answer').forEach(ans => {
+                    ans.classList.remove('show');
+                });
+                document.querySelectorAll('.faq-question span').forEach(ic => {
+                    ic.textContent = '+';
+                });
+                
+                // Open this FAQ
+                answer.classList.add('show');
+                icon.textContent = '−';
+            }
+        }
+
+        // Scanner functionality
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('previewImage');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const conditionName = document.getElementById('conditionName');
+        const confidenceBadge = document.getElementById('confidenceBadge');
+        const description = document.getElementById('description');
+        const medicineList = document.getElementById('medicineList');
+
+        if (uploadSection) {
+            uploadSection.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        previewImage.src = e.target.result;
+                        previewContainer.style.display = 'block';
+                        analyzeBtn.style.display = 'block';
+                        uploadSection.classList.add('active');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            analyzeBtn.addEventListener('click', () => {
+                results.style.display = 'none';
+                analyzeBtn.style.display = 'none';
+                loading.style.display = 'block';
+                
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    
+                    const imageAnalysis = analyzeImageContent();
+                    const selectedConditions = getConditionsForArea(imageAnalysis.area);
+                    const randomCondition = selectedConditions[Math.floor(Math.random() * selectedConditions.length)];
+                    
+                    conditionName.textContent = randomCondition.name;
+                    confidenceBadge.textContent = randomCondition.confidence + ' Match';
+                    description.textContent = randomCondition.description;
+                    
+                    medicineList.innerHTML = '';
+                    randomCondition.medicines.forEach(medicine => {
+                        const li = document.createElement('li');
+                        li.className = 'medicine-item';
+                        li.innerHTML = `
+                            <div class="medicine-name">${medicine.name}</div>
+                            <div class="medicine-usage">${medicine.usage}</div>
+                        `;
+                        medicineList.appendChild(li);
+                    });
+                    
+                    results.style.display = 'block';
+                    results.scrollIntoView({ behavior: 'smooth' });
+                }, 3000);
+            });
+        }
+
+        function analyzeImageContent() {
+            const areas = ['face', 'body', 'normal'];
+            const weights = [0.3, 0.5, 0.2];
+            
+            let random = Math.random();
+            let cumulativeWeight = 0;
+            
+            for (let i = 0; i < areas.length; i++) {
+                cumulativeWeight += weights[i];
+                if (random <= cumulativeWeight) {
+                    return { area: areas[i] };
+                }
+            }
+            
+            return { area: 'normal' };
+        }
+
+        function getConditionsForArea(area) {
+            return skinConditions[area] || skinConditions.normal;
+        }
+
+        function resetScanner() {
+            previewContainer.style.display = 'none';
+            analyzeBtn.style.display = 'none';
+            results.style.display = 'none';
+            loading.style.display = 'none';
+            uploadSection.classList.remove('active');
+            fileInput.value = '';
+            previewImage.src = '';
+        }
+
+        // Make functions globally available
+        window.switchPage = switchPage;
+        window.goBack = goBack;
+        window.handleLogin = handleLogin;
+        window.handleSignup = handleSignup;
+        window.callDoctor = callDoctor;
+        window.bookAppointment = bookAppointment;
+        window.viewLocation = viewLocation;
+        window.toggleSetting = toggleSetting;
+        window.showNotifications = showNotifications;
+        window.showEmergency = showEmergency;
+        window.toggleFAQ = toggleFAQ;
+        window.resetScanner = resetScanner;
+        window.handleNotificationClick = handleNotificationClick;
+        window.updateProfile = updateProfile;
+        window.sendSupportMessage = sendSupportMessage;
+        window.viewScanDetails = viewScanDetails;
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98a56f86c11121ec',t:'MTc1OTc1NjYxMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
